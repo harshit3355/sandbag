@@ -4,70 +4,34 @@ Playwright specs live in `e2e/`. The suite supports a local Supabase stack and a
 
 ## Local setup
 
-Install Node.js 24 or newer, pnpm, Docker, and the Supabase CLI. Install Playwright's Chromium browser once:
+Install Node.js 24 or newer, pnpm, Docker, and the Supabase CLI. Start Docker, then run these commands from the repository root in Bash, Windows PowerShell, or Command Prompt:
 
-```bash
-pnpm exec playwright install chromium
-```
-
-Start the local Supabase stack, seed it, then run the suite. `pnpm e2e` starts `pnpm dev` itself:
-
-```bash
-supabase start
-pnpm seed
-pnpm e2e
-```
-
-The database-backed specs need `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in the environment. Without them, those specs skip and the `@smoke` specs still run. `pnpm seed` reads the values from `.env.local` when it exists.
-
-### Windows PowerShell
-
-Run these commands from the repository root. The Supabase CLI output names the local values `API_URL`, `ANON_KEY`, and `SERVICE_ROLE_KEY`; `--override-name` maps them to this app's variable names. Copy the three output lines into `.env.local`, keeping any other local settings already in the file:
-
-```powershell
+~~~text
+pnpm install
 pnpm exec playwright install chromium
 supabase start
-supabase status -o env `
-  --override-name api.url=NEXT_PUBLIC_SUPABASE_URL `
-  --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY `
-  --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY
-```
+~~~
 
-Load `.env.local` into the current PowerShell process, seed the local database, and run the tests:
+In Windows PowerShell, use `pnpm.cmd` for the two commands above if the execution policy blocks `pnpm.ps1`.
 
-```powershell
-node -e 'process.loadEnvFile(".env.local"); for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"]) console.log(`${key}=${process.env[key]}`)' |
-  ForEach-Object {
-    $name, $value = $_ -split "=", 2
-    Set-Item "Env:$name" $value
-  }
-pnpm seed
-pnpm e2e
-```
+Print the local Supabase credentials using the names the app expects. This command works in all three shells. The flags were verified with Supabase CLI 3.1.0.
 
-PowerShell environment variables use `$env:NAME`. To set one manually, use `$env:NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321"`.
-
-### Windows Command Prompt (cmd.exe)
-
-Run these commands from the repository root. Keep any other local settings already in `.env.local` when adding the three lines printed by `supabase status`:
-
-```bat
-pnpm exec playwright install chromium
-supabase start
+~~~text
 supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY
-```
+~~~
 
-After adding those lines to `.env.local`, load them into the current Command Prompt process, seed the local database, and run the tests:
+Copy the three lines named above into `.env.local` in the repository root. Replace any existing entries for those keys, keep your other local settings, and leave the double quotes around the values. Make sure the URL points to your local stack. If your shell already has these variables or `BASE_URL` set for a hosted run, use a fresh shell or clear those values first. Existing environment variables take precedence over the file.
 
-```bat
-for /f "tokens=1,* delims==" %A in ('findstr /r /v "^[#;]" .env.local') do @set "%A=%~B"
-pnpm seed
-pnpm e2e
-```
+Seed the database, then run Playwright. Node loads `.env.local` into each command's environment, including the Playwright process. Playwright starts the dev server automatically.
 
-The `for` command expects ordinary dotenv entries (`NAME=value`) and removes surrounding double quotes. At an interactive `cmd.exe` prompt, use `%A`; in a `.bat` file, change it to `%%A`. To set one variable manually, use `set "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321"`.
+~~~text
+node --env-file=.env.local --run seed
+node --env-file=.env.local --run e2e
+~~~
 
-Use the local stack for the full E2E suite. Do not add `--remote`: that option targets a linked hosted project for specific migration commands, as described in [README troubleshooting](../README.md#troubleshooting). Do not run the full suite against a hosted project; it creates and deletes users using the service-role key.
+If you only want the read-only local smoke tests, run `pnpm e2e:smoke` (`pnpm.cmd e2e:smoke` in Windows PowerShell if needed). The smoke tests do not need Supabase credentials.
+
+Run the full E2E suite only against the local stack because it creates and deletes users with the service-role key. The Supabase `--remote` flag targets a linked hosted project for specific migration commands. See [README troubleshooting](../README.md#troubleshooting).
 
 ## Against a deployed URL (no custom domain needed)
 
