@@ -6,28 +6,30 @@ Playwright specs live in `e2e/`. The suite supports a local Supabase stack and a
 
 Install Node.js 24 or newer, pnpm, Docker, and the Supabase CLI. Start Docker, then run these commands from the repository root in Bash, Windows PowerShell, or Command Prompt:
 
-~~~text
+```text
 pnpm install
 pnpm exec playwright install chromium
 supabase start
-~~~
+```
 
 In Windows PowerShell, use `pnpm.cmd` for the two commands above if the execution policy blocks `pnpm.ps1`.
 
 Print the local Supabase credentials using the names the app expects. This command works in all three shells. The flags were verified with Supabase CLI 3.1.0.
 
-~~~text
+```text
 supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY
-~~~
+```
 
 Copy the three lines named above into `.env.local` in the repository root. Replace any existing entries for those keys, keep your other local settings, and leave the double quotes around the values. Make sure the URL points to your local stack. If your shell already has these variables or `BASE_URL` set for a hosted run, use a fresh shell or clear those values first. Existing environment variables take precedence over the file.
 
-Seed the database, then run Playwright. Node loads `.env.local` into each command's environment, including the Playwright process. Playwright starts the dev server automatically.
+Seed the database, then run Playwright. The seed script reads `.env.local` directly. Pass the file to Node to load it into the Playwright process, which starts the dev server automatically.
 
-~~~text
-node --env-file=.env.local --run seed
-node --env-file=.env.local --run e2e
-~~~
+```text
+pnpm seed
+node --env-file=.env.local node_modules/@playwright/test/cli.js test
+```
+
+In Windows PowerShell, use `pnpm.cmd seed` if the execution policy blocks `pnpm.ps1`.
 
 If you only want the read-only local smoke tests, run `pnpm e2e:smoke` (`pnpm.cmd e2e:smoke` in Windows PowerShell if needed). The smoke tests do not need Supabase credentials.
 
